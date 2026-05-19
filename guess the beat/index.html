@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FL Studio — Edition Speciale</title>
+<style>
+:root {
+  --bg: #0b0b0e;
+  --panel: #18181c;
+  --track-bg: #111114;
+  --accent: #ff6fa3;
+  --fl-orange: #ff5f00;
+  --neon-blue: #00f0ff;
+  --muted: #6a6a72;
+}
+* { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background: var(--bg); color: #fff; margin: 0; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow-x: hidden; position: relative; }
+
+.bg-pulse { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255,95,0,0) 0%, rgba(11,11,14,1) 70%); z-index: -1; transition: all 0.8s ease; }
+.bg-pulse.active { animation: pulseBg 2s infinite alternate ease-in-out; background: radial-gradient(circle, rgba(255, 111, 163, 0.08) 0%, rgba(11,11,14,1) 75%); }
+
+.fl-container { width: 100%; max-width: 850px; background: var(--panel); border: 1px solid #28282e; border-radius: 8px; padding: 25px; box-shadow: 0 30px 70px rgba(0,0,0,0.9); z-index: 10; position: relative; transition: all 0.5s ease; }
+h1 { font-size: 22px; color: var(--fl-orange); margin: 0 0 5px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.subtitle { color: var(--muted); font-size: 13px; margin-bottom: 25px; }
+
+/* Playlist Layout */
+.playlist { background: #09090b; border: 1px solid #222; border-radius: 6px; padding: 10px; margin-bottom: 25px; }
+.playlist-track { display: flex; align-items: center; background: var(--track-bg); border: 1px solid #1c1c22; height: 65px; margin-bottom: 8px; border-radius: 4px; overflow: hidden; }
+.playlist-track:last-child { margin-bottom: 0; }
+.track-label { width: 120px; background: #15151a; height: 100%; display: flex; align-items: center; padding-left: 15px; font-size: 11px; font-weight: bold; letter-spacing: 1px; color: #aaa; border-right: 2px solid #25252b; text-transform: uppercase; }
+#track-1 .track-label { border-left: 4px solid #ff4b72; }
+#track-2 .track-label { border-left: 4px solid var(--neon-blue); }
+#track-3 .track-label { border-left: 4px solid #ffcc00; }
+
+.track-timeline { flex: 1; height: 100%; display: flex; align-items: center; padding: 0 10px; }
+.slot-target { width: 100%; height: 45px; border: 2px dashed #2a2a32; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #555; font-weight: bold; transition: 0.3s; cursor: pointer; }
+.slot-target.filled { border-style: solid; background: rgba(255, 95, 0, 0.05); color: #fff; padding: 5px; }
+
+#slot-melody.filled { border-color: #ff4b72; }
+#slot-drums.filled { border-color: var(--neon-blue); }
+#slot-bass.filled { border-color: #ffcc00; }
+
+/* Stems Browser */
+.browser-title { font-size: 12px; color: #aaa; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.browser-hint { font-size: 11px; color: var(--muted); margin-bottom: 15px; }
+.stems-browser { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 25px; }
+
+.stem-clip { background: #1e1e24; border: 1px solid #333; border-radius: 4px; height: 55px; padding: 8px; cursor: grab; user-select: none; box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: transform 0.2s, background 0.2s; display: flex; flex-direction: column; justify-content: center; }
+.stem-clip:hover { background: #25252d; }
+.stem-clip.placed { opacity: 0.2; cursor: default; pointer-events: none; }
+
+.wave-visual { display: flex; align-items: center; justify-content: center; gap: 3px; height: 100%; width: 100%; pointer-events: none; }
+.wave-bar { width: 3px; background: var(--fl-orange); border-radius: 2px; }
+
+#clip-m1 .wave-bar, #clip-m-right .wave-bar, #clip-m3 .wave-bar { background: #ff4b72; }
+#clip-d1 .wave-bar, #clip-d-right .wave-bar, #clip-d3 .wave-bar { background: var(--neon-blue); }
+#clip-b1 .wave-bar, #clip-b3 .wave-bar, #clip-b-right .wave-bar { background: #ffcc00; }
+
+#exportBtn { display: block; margin: 20px auto 0; font-size: 15px; padding: 12px 35px; background: var(--fl-orange); color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 95, 0, 0.3); text-transform: uppercase; letter-spacing: 1px; }
+
+/* شاشة المونيتور */
+.error-monitor { display: none; background: #12090b; border: 1px solid #3a161a; padding: 15px; border-radius: 6px; margin-top: 20px; text-align: center; animation: fadeIn 0.4s ease; }
+.monitor-title { font-size: 11px; color: #ff4b5c; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.monitor-text { font-size: 14px; color: #eee; font-style: italic; }
+.btn-stop-preview { background: #3a161a; color: #ff4b5c; border: 1px solid #5a2228; padding: 6px 15px; font-size: 11px; font-weight: bold; border-radius: 4px; margin-top: 10px; cursor: pointer; text-transform: uppercase; }
+
+/* شريط التحميل */
+.render-stage { display: none; text-align: center; padding: 40px 20px; }
+.progress-container { width: 100%; max-width: 500px; background: #09090b; border: 1px solid #333; height: 24px; border-radius: 4px; margin: 20px auto; overflow: hidden; position: relative; }
+.progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff5f00, #ff8540); transition: width 0.1s linear; }
+.render-status { font-size: 12px; color: #888; font-family: monospace; text-transform: uppercase; letter-spacing: 1px; }
+
+/* مرحلة السينما (مشغل الفيديو) */
+.cinema-section { display: none; text-align: center; animation: fadeIn 1s ease; position: relative; }
+.video-header-container { display: flex; justify-content: space-between; align-items: center; max-width: 640px; margin: 0 auto 10px; }
+.video-wrapper { width: 100%; max-width: 640px; margin: 0 auto; border-radius: 8px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8); border: 1px solid #333; background: #000; position: relative; }
+.video-wrapper video { width: 100%; display: block; }
+.btn-skip-video { background: #232329; color: #888; border: 1px solid #3a3a42; padding: 6px 14px; font-size: 11px; font-weight: bold; border-radius: 4px; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
+.btn-skip-video:hover { color: #fff; background: #2a2a33; border-color: #555; }
+
+/* صفحة الجواب والقرار النهائي */
+.confession-section { display: none; text-align: center; animation: fadeIn 1s ease; }
+.envelope { width: 140px; height: 90px; background: var(--fl-orange); margin: 30px auto 20px; border-radius: 6px; position: relative; cursor: pointer; transition: 0.3s; }
+.envelope:hover { transform: scale(1.05); }
+.envelope:before { content: ""; position: absolute; top: 0; left: 0; border-left: 70px solid transparent; border-right: 70px solid transparent; border-top: 45px solid #ff8540; border-radius: 6px; }
+.letter-popup { display: none; background: #fff; color: #111; padding: 25px; border-radius: 8px; max-width: 520px; margin: 15px auto; font-size: 15px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.5); line-height: 1.6; }
+
+.choice-container { display: none; margin-top: 25px; animation: fadeIn 0.5s ease; }
+.choice-title { font-size: 16px; color: #fff; font-weight: 600; margin-bottom: 15px; }
+.choice-buttons { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+.btn-choice { padding: 12px 28px; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 14px; transition: transform 0.2s, box-shadow 0.2s; }
+.btn-yes { background: var(--accent); color: #000; box-shadow: 0 4px 15px rgba(255, 111, 163, 0.3); }
+.btn-no { background: #232329; color: #bbb; border: 1px solid #444; }
+
+#responseMsg { display: none; margin: 15px auto; font-size: 15px; color: #ffe3ec; max-width: 450px; line-height: 1.6; font-weight: 500; }
+#instaBtn { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); color: #fff; border: none; padding: 12px 30px; border-radius: 6px; font-weight: bold; cursor: pointer; margin: 15px auto 0; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+
+/* عناصر المؤثرات الجديدة والفقاعات المصممة للتهاني */
+.heart { position: absolute; color: var(--accent); font-size: 20px; pointer-events: none; animation: flyUp 2.5s linear forwards; z-index: 100; }
+.congrats-bubble { position: absolute; background: rgba(255, 255, 255, 0.95); color: #111; padding: 10px 18px; border-radius: 30px; font-size: 14px; font-weight: bold; white-space: nowrap; pointer-events: none; border: 2px solid var(--fl-orange); box-shadow: 0 8px 20px rgba(0,0,0,0.3); animation: flyUp 4s ease-out forwards; z-index: 99; direction: rtl; }
+.firework-particle { position: absolute; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; z-index: 101; animation: explode 1.2s ease-out forwards; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulseBg { from { transform: translate(-50%, -50%) scale(1); opacity: 0.7; } to { transform: translate(-50%, -50%) scale(1.03); opacity: 1; } }
+@keyframes flyUp { 
+  0% { transform: translateY(105vh) scale(0) rotate(-10deg); opacity: 0; } 
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-15vh) scale(1.15) rotate(10deg); opacity: 0; } 
+}
+@keyframes explode {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--mx), var(--my)) scale(0); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-pulse" id="bgPulse"></div>
+
+<div class="fl-container" id="mainContainer">
+  <div id="studioSection">
+    <h1>🎛️ FL Studio — Arrange the Deficit</h1>
+    <div class="subtitle">Click on a wave clip to preview its sound. Drag or click to place them into the playlist lanes!</div>
+    
+    <div class="playlist">
+      <div class="playlist-track" id="track-1"><div class="track-label">Track 1: Mel</div><div class="track-timeline"><div class="slot-target" data-track-type="melody" id="slot-melody">Empty Lane</div></div></div>
+      <div class="playlist-track" id="track-2"><div class="track-label">Track 2: Drm</div><div class="track-timeline"><div class="slot-target" data-track-type="drums" id="slot-drums">Empty Lane</div></div></div>
+      <div class="playlist-track" id="track-3"><div class="track-label">Track 3: Bas</div><div class="track-timeline"><div class="slot-target" data-track-type="bass" id="slot-bass">Empty Lane</div></div></div>
+    </div>
+
+    <div class="browser-title">📁 Browser - Audio Clips (9 Audio Waveforms)</div>
+    <div class="browser-hint">🎵 Tip: Tap a wave to listen to the preview, then drop it in the correct track.</div>
+    
+    <div class="stems-browser">
+      <div class="stem-clip" draggable="true" id="clip-m1" data-type="melody" data-correct="false"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-m-right" data-type="melody" data-correct="true"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-m3" data-type="melody" data-correct="false"><div class="wave-visual"></div></div>
+      
+      <div class="stem-clip" draggable="true" id="clip-d1" data-type="drums" data-correct="false"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-d-right" data-type="drums" data-correct="true"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-d3" data-type="drums" data-correct="false"><div class="wave-visual"></div></div>
+      
+      <div class="stem-clip" draggable="true" id="clip-b1" data-type="bass" data-correct="false"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-b3" data-type="bass" data-correct="false"><div class="wave-visual"></div></div>
+      <div class="stem-clip" draggable="true" id="clip-b-right" data-type="bass" data-correct="true"><div class="wave-visual"></div></div>
+    </div>
+
+    <button id="exportBtn">🚀 Render Audio & Master Mix</button>
+    
+    <div id="errorMonitor" class="error-monitor">
+      <div class="monitor-title">⚠️ Mixer Routing Feedback</div>
+      <div id="monitorText" class="monitor-text"></div>
+      <button class="btn-stop-preview" id="stopPreviewBtn">🛑 Stop Preview</button>
+    </div>
+  </div>
+
+  <div id="renderSection" class="render-stage">
+    <h2 style="color: var(--fl-orange); margin: 0 0 10px; font-size: 18px;">Exporting Project "Deficit_Master"...</h2>
+    <div class="progress-container"><div class="progress-bar" id="renderBar"></div></div>
+    <div class="render-status" id="renderStatus">Initializing Mixer...</div>
+  </div>
+
+  <div id="cinemaSection" class="cinema-section">
+    <div class="video-header-container">
+      <h2 style="color: var(--fl-orange); margin: 0; font-size: 18px;">🎬 Playing Master Output...</h2>
+      <button class="btn-skip-video" id="skipVideoBtn">⏩ Skip Video</button>
+    </div>
+    <div class="video-wrapper">
+      <video id="confessionVideo" src="confession_video.mp4" playsinline></video>
+    </div>
+  </div>
+
+  <div id="confessionSection" class="confession-section">
+    <h2 style="color: var(--accent); margin: 0 0 10px; font-size: 22px; font-weight: 500;">✨ Final Master Output unlocked ✨</h2>
+    <div class="envelope" id="envelope"></div>
+    <div id="letterPopup" class="letter-popup"></div>
+    
+    <div id="choiceContainer" class="choice-container">
+      <div class="choice-title">Can we give it a try?</div>
+      <div class="choice-buttons">
+        <button class="btn-choice btn-yes" id="yesBtn">Give it a chance ❤️</button>
+        <button class="btn-choice btn-no" id="noBtn">I need time ⏳</button>
+      </div>
+    </div>
+    
+    <div id="responseMsg"></div>
+    <button id="instaBtn">Send him a message</button>
+  </div>
+</div>
+
+<script>
+let mainAudioElement = new Audio('full_beat.mp3');
+mainAudioElement.loop = true;
+
+// تراك الفرحة المبهج اللي هيشتغل مع ضغطة زرار الموافقة والاحتفالات
+let happyAudioElement = new Audio('happy_song.mp3');
+happyAudioElement.loop = true;
+
+// مصفوفة رسائل التهنئة والمباركات من الناس (تقدر تضيف أو تعدل أي جملة هنا براحتك يا راشد)
+const weddingBlessings = [
+  "ألف مبروك يا عرايس! 🥳💃",
+  "أخيراً عملها رشاد! 🔥👏",
+  "ربنا يسعدكم ويهنيكم يا رب ❤✨",
+  "أجمل وأحلى عريس وعروسة في الدنيا 😍",
+  "يا دبلة الخطوبة عقبالنا كلنا 💍🎉",
+  "لايقين على بعض جداً ما شاء الله! 👀 لولولوليييش",
+  "الله على الفرحة والجمال ده! 🕺👑",
+  "ربنا يجمعكم على خير دايماً يا رب 🙏✨"
+];
+
+let currentPlayingAudio = null;
+function playPreview(clipId) {
+  stopAllAudio();
+  let audioFile = clipId === 'clip-m-right' ? 'm_right.mp3' : clipId === 'clip-d-right' ? 'd_right.mp3' : clipId === 'clip-b-right' ? 'b_right.mp3' : clipId.replace('clip-', '') + '.mp3';
+  currentPlayingAudio = new Audio(audioFile);
+  currentPlayingAudio.play().catch(e => console.log("Preview blocked"));
+}
+
+function stopAllAudio() {
+  if(currentPlayingAudio) { currentPlayingAudio.pause(); currentPlayingAudio.currentTime = 0; }
+  mainAudioElement.pause();
+  happyAudioElement.pause();
+}
+
+document.querySelectorAll('.wave-visual').forEach(visual => {
+  for (let i = 0; i < 15; i++) {
+    const bar = document.createElement('div');
+    bar.classList.add('wave-bar');
+    bar.style.height = `${Math.floor(Math.random() * 75) + 15}%`;
+    visual.appendChild(bar);
+  }
+});
+
+const clips = document.querySelectorAll('.stem-clip');
+const slots = document.querySelectorAll('.slot-target');
+let currentSelection = { melody: null, drums: null, bass: null };
+let activeDragClipId = null;
+
+clips.forEach(clip => {
+  clip.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', e.target.id); activeDragClipId = e.target.id; });
+  clip.addEventListener('click', () => {
+    playPreview(clip.id);
+    const clipType = clip.getAttribute('data-type');
+    const targetSlot = document.getElementById(`slot-${clipType}`);
+    if (targetSlot) placeClipInSlot(clip.id, targetSlot);
+  });
+});
+
+slots.forEach(slot => {
+  slot.addEventListener('dragover', (e) => { e.preventDefault(); });
+  slot.addEventListener('drop', (e) => { e.preventDefault(); const clipId = e.dataTransfer.getData('text/plain') || activeDragClipId; placeClipInSlot(clipId, slot); });
+  slot.addEventListener('click', () => {
+    const trackType = slot.getAttribute('data-track-type');
+    const clipId = currentSelection[trackType];
+    if (clipId) {
+      document.getElementById(clipId).classList.remove('placed');
+      slot.innerHTML = `Empty Lane`;
+      slot.classList.remove('filled');
+      currentSelection[trackType] = null;
+      stopAllAudio();
+    }
+  });
+});
+
+function placeClipInSlot(clipId, slot) {
+  const clip = document.getElementById(clipId);
+  if (!clip || slot.getAttribute('data-track-type') !== clip.getAttribute('data-type')) return;
+  if (currentSelection[slot.getAttribute('data-track-type')]) document.getElementById(currentSelection[slot.getAttribute('data-track-type')]).classList.remove('placed');
+  
+  slot.innerHTML = '';
+  slot.appendChild(clip.querySelector('.wave-visual').cloneNode(true));
+  slot.classList.add('filled');
+  clip.classList.add('placed');
+  currentSelection[slot.getAttribute('data-track-type')] = clipId;
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if (!currentSelection.melody || !currentSelection.drums || !currentSelection.bass) {
+    alert("⚠️ Missing stems! Fill Track 1, Track 2, and Track 3.");
+    return;
+  }
+  
+  stopAllAudio();
+
+  const isMelCorrect = document.getElementById(currentSelection.melody).getAttribute('data-correct') === 'true';
+  const isDrmCorrect = document.getElementById(currentSelection.drums).getAttribute('data-correct') === 'true';
+  const isBasCorrect = document.getElementById(currentSelection.bass).getAttribute('data-correct') === 'true';
+  
+  const monitor = document.getElementById('errorMonitor');
+  const txt = document.getElementById('monitorText');
+
+  if (isMelCorrect && isDrmCorrect && isBasCorrect) {
+    monitor.style.display = 'none';
+    runRenderStage();
+  } else {
+    monitor.style.display = 'block';
+    mainAudioElement.play().catch(e => console.log("Audio play blocked"));
+
+    if (!isMelCorrect) {
+      txt.innerHTML = "🎧 <b>Mix Hint:</b> Melody layer is out of key. Check Track 1.";
+    } else if (!isDrmCorrect) {
+      txt.innerHTML = "🎧 <b>Mix Hint:</b> Drums pattern is off tempo. Check Track 2.";
+    } else if (!isBasCorrect) {
+      txt.innerHTML = "🎧 <b>Mix Hint:</b> Sub-bass is out of tune. Check Track 3.";
+    }
+  }
+});
+
+document.getElementById('stopPreviewBtn').addEventListener('click', () => {
+  stopAllAudio();
+  document.getElementById('errorMonitor').style.display = 'none';
+});
+
+function runRenderStage() {
+  document.getElementById('studioSection').style.display = 'none';
+  document.getElementById('renderSection').style.display = 'block';
+  
+  const bar = document.getElementById('renderBar');
+  const status = document.getElementById('renderStatus');
+  let progress = 0;
+  
+  const statusTexts = ["Processing mixer tracks...", "Freezing stems and clips...", "Applying dither...", "Rendering Master FX...", "Writing audio file..."];
+
+  const interval = setInterval(() => {
+    progress += 2;
+    bar.style.width = `${progress}%`;
+    if (progress % 20 === 0 && progress / 20 < statusTexts.length) {
+      status.textContent = statusTexts[Math.floor(progress / 20)];
+    }
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => {
+        document.getElementById('renderSection').style.display = 'none';
+        startCinemaStage(); 
+      }, 500);
+    }
+  }, 60); 
+}
+
+function startCinemaStage() {
+  document.getElementById('cinemaSection').style.display = 'block';
+  document.getElementById('bgPulse').classList.add('active');
+  
+  stopAllAudio();
+  mainAudioElement.volume = 0.25; 
+  mainAudioElement.play().catch(error => console.log("Audio playback error handled"));
+
+  const video = document.getElementById('confessionVideo');
+  video.play().catch(e => console.log("Video auto-play blocked handled"));
+
+  video.onended = () => {
+    goToFinalConfession();
+  };
+}
+
+document.getElementById('skipVideoBtn').addEventListener('click', () => {
+  let password = prompt("Enter passcode to skip video:");
+  if (password === "1515") {
+    const video = document.getElementById('confessionVideo');
+    video.pause();
+    goToFinalConfession();
+  } else {
+    alert("❌ Wrong Passcode!");
+  }
+});
+
+function goToFinalConfession() {
+  document.getElementById('cinemaSection').style.display = 'none';
+  document.getElementById('confessionSection').style.display = 'block';
+  mainAudioElement.volume = 1.0; 
+}
+
+document.getElementById('envelope').addEventListener('click', () => {
+  const letter = document.getElementById('letterPopup');
+  letter.innerHTML = `I know it might sound strange to confess this, Hala, but recently as we started talking more, I found myself loving everything about you — the way you talk, your eyes, your personality, and your pure soul. <br><br>I truly enjoyed creating every step of this project for you. I hope I managed to draw a smile on your beautiful face, because every time you smile, my heart skips a beat. I love you Hala ❤`;
+  letter.style.display = 'block';
+  document.getElementById('choiceContainer').style.display = 'block';
+});
+
+// عند الضغط على الموافقة: تشغيل الألعاب النارية، الأغنية، القلوب، والتهاني!
+document.getElementById('yesBtn').addEventListener('click', () => {
+  // 1. إيقاف التراك القديم وتشغيل أغنية الفرحة السعيدة
+  mainAudioElement.pause();
+  happyAudioElement.volume = 1.0;
+  happyAudioElement.play().catch(e => console.log("Happy song blocked"));
+
+  // 2. إطلاق الألعاب النارية المكثفة في كل مكان بالشاشة
+  for (let i = 0; i < 15; i++) {
+    setTimeout(() => {
+      createFirework(Math.random() * window.innerWidth, Math.random() * (window.innerHeight * 0.6));
+    }, i * 250);
+  }
+
+  // 3. إطلاق القلوب والفقاعات التي تحمل تهاني ومباركات الناس
+  for (let i = 0; i < 30; i++) { 
+    setTimeout(createHeart, i * 120); 
+  }
+  for (let i = 0; i < weddingBlessings.length; i++) {
+    setTimeout(() => {
+      createCongratsBubble(weddingBlessings[i]);
+    }, i * 500);
+  }
+
+  document.getElementById('choiceContainer').style.display = 'none';
+  const resp = document.getElementById('responseMsg');
+  resp.innerHTML = "You've just made my heart the happiest one out there! Let him know right now. ❤️";
+  resp.style.display = 'block';
+  document.getElementById('instaBtn').style.display = 'block';
+});
+
+document.getElementById('noBtn').addEventListener('click', () => {
+  document.getElementById('choiceContainer').style.display = 'none';
+  const resp = document.getElementById('responseMsg');
+  resp.innerHTML = "Take all the time you need, Hala. No pressure at all. I'll always be here and I'll always respect your pace. Whenever you're ready, you can still reach out. 😊❤️";
+  resp.style.display = 'block';
+  document.getElementById('instaBtn').style.display = 'block';
+});
+
+// دالة توليد القلوب
+function createHeart() {
+  const heart = document.createElement('div');
+  heart.classList.add('heart');
+  heart.innerHTML = '❤️';
+  heart.style.left = Math.random() * 100 + 'vw';
+  heart.style.fontSize = Math.random() * 25 + 15 + 'px';
+  document.body.appendChild(heart);
+  setTimeout(() => { heart.remove(); }, 2500);
+}
+
+// دالة توليد فقاعات تهاني الفرح والمباركات
+function createCongratsBubble(text) {
+  const bubble = document.createElement('div');
+  bubble.classList.add('congrats-bubble');
+  bubble.innerText = text;
+  // توزيع الفقاعات يمين وشمال الشاشة بشكل متوازن وعشوائي رائع
+  bubble.style.left = Math.random() * 70 + 10 + 'vw'; 
+  document.body.appendChild(bubble);
+  setTimeout(() => { bubble.remove(); }, 4000);
+}
+
+// دالة توليد الألعاب النارية (Fireworks)
+function createFirework(x, y) {
+  const colors = ['#ff6fa3', '#ff5f00', '#00f0ff', '#ffcc00', '#ff00ff', '#00ff00', '#ffffff'];
+  const particleCount = 30;
+  
+  for (let i = 0; i < particleCount; i++) {
+    const p = document.createElement('div');
+    p.classList.add('firework-particle');
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    
+    const angle = Math.random() * Math.PI * 2;
+    const distance = Math.random() * 140 + 50;
+    const mx = Math.cos(angle) * distance;
+    const my = Math.sin(angle) * distance;
+    
+    p.style.setProperty('--mx', mx + 'px');
+    p.style.setProperty('--my', my + 'px');
+    
+    document.body.appendChild(p);
+    setTimeout(() => { p.remove(); }, 1200);
+  }
+}
+
+document.getElementById('instaBtn').addEventListener('click', () => {
+  window.location.href = "https://www.instagram.com/rashed.jrr/";
+});
+</script>
+</body>
+</html>
